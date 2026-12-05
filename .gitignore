@@ -2,3 +2,11 @@
 rebuild.json
 rebuild.json.bak
 *.log
+.env
+rebuild.json
+app.log
+app.txt
+*.log
+venv/
+__pycache__/
+.DS_Store

@@ -1027,13 +1027,53 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.min.js"></script>
 
-
+<!-- WIMP mode: block all speech recognition -->
+<script>
+(function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  var protos = [SR.prototype];
+  if (window.webkitSpeechRecognition && window.webkitSpeechRecognition.prototype !== SR.prototype) {
+    protos.push(window.webkitSpeechRecognition.prototype);
+  }
+  function isWimp() {
+    var s = document.getElementById('modeSelector');
+    return !!s && s.value === 'wimp';
+  }
+  var live = new Set(), paused = new Set(), wasWimp = false;
+  protos.forEach(function (p) {
+    var start = p.start;
+    p.start = function () {
+      live.add(this);
+      if (isWimp()) { paused.add(this); return; } 
+      return start.apply(this, arguments);
+    };
+  });
+  function check() {
+    var now = isWimp();
+    if (now && !wasWimp) {                          
+      live.forEach(function (r) { paused.add(r); try { r.abort(); } catch (e) {} });
+      console.info('[WIMP] speech off');
+    }
+    if (!now && wasWimp) {                         
+      var list = Array.from(paused); paused.clear();
+      list.forEach(function (r) { try { r.start(); } catch (e) {} });
+      console.info('[WIMP] speech on');
+    }
+    wasWimp = now;
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'modeSelector') check();
+  }, true);
+  setInterval(check, 500);
+})();
+</script>
 
 <script src="{{ url_for('static', filename='js/gestureUtils.js') }}"></script>
 <script src="{{ url_for('static', filename='js/gestureActions.js') }}"></script>
 <script src="{{ url_for('static', filename='js/gestureArbiter500.js') }}"></script>
 
-<!-- Debug overlay (optional) -->
+<!-- Debug overlay -->
 <script src="{{ url_for('static', filename='js/gestureHighlight_debug.js') }}"></script>
 
 <script src="{{ url_for('static', filename='js/deicticTarget.js') }}"></script>
@@ -1091,6 +1131,7 @@
 <script src="{{ url_for('static', filename='charts/vizRange.js') }}"></script>
 <script src="{{ url_for('static', filename='charts/vizChartPanel.js') }}"></script>
 <script src="{{ url_for('static', filename='charts/vizVoiceHandler.js') }}"></script>
+<script src="{{ url_for('static', filename='js/gestureSpeechConflict.js') }}"></script>
 
 
 
